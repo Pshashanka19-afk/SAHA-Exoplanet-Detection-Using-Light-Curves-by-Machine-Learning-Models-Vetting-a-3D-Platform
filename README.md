@@ -6,7 +6,24 @@
 [![Astropy](https://img.shields.io/badge/Astropy-BLS%20Photometry-E34F26)](https://www.astropy.org/)
 [![Three.js](https://img.shields.io/badge/3D-Three.js%20WebGL-000000?logo=three.js&logoColor=white)](https://threejs.org/)
 
-**SAHA** is an end-to-end astrophysics and machine-learning platform that processes raw **NASA Kepler, K2, and TESS** light curves (or user-uploaded CSV time series), suppresses stellar variability, detects periodic transit signals via Box Least Squares (BLS), vets out eclipsing binary false positives using physics + ML, and visualizes every confirmed/candidate system or binary star pair in real-time 3D.
+**SAHA** started with a simple curiosity: *"What if, from nothing more than tiny periodic dips in a star's brightness (`TIME` and `FLUX`), we could verify whether a real world is orbiting there — and then reconstruct its radius, gravity, temperature, composition, and habitability?"*
+
+Most ML transit notebooks stop at a binary label (`Planet` vs. `False Positive`). **SAHA** goes end-to-end: it cleans raw **NASA Kepler, K2, and TESS** light curves (or custom CSV uploads), suppresses stellar flicker, searches periodic transits with Box Least Squares (BLS), vettes out eclipsing binaries via physics + ML, computes a full **20+ parameter astrophysical profile** for every planet candidate, and renders the system in real-time 3D.
+
+---
+
+## From a Tiny Dip in Starlight to an Entire World
+
+Once a periodic transit signal passes ML and binary-star vetting, SAHA applies classical orbital mechanics and radiative physics (`backend/analyzer.py`) to turn photometric dimming ($\delta$) and orbital period ($P$) into real physical properties:
+
+| Category | What SAHA Computes from the Light Curve & Stellar Data |
+|---|---|
+| **Planet Size & Geometry** | Planetary radius in Earth radii ($R_\oplus$), Jupiter radii ($R_J$), kilometers, and dimming depth in ppm |
+| **Mass, Density & Gravity** | Measured Radial Velocity mass (when matched in NASA RV catalog) or Chen & Kipping (2017) scaling, bulk density ($\text{g/cm}^3$), interior/atmosphere type (*Rocky / Sub-Neptune / Gas Giant*), surface gravity ($g$, $\text{m/s}^2$), and **what a 70 kg human would weigh** |
+| **Orbit & Speed** | Semi-major axis in AU & millions of km (Kepler's Third Law), year length in Earth days, and orbital velocity ($\text{km/s}$ vs. Earth's `29.78 km/s`) |
+| **Climate & Habitability** | Stellar luminosity ($L_\odot$), stellar insolation ($S_\oplus$, $\text{W/m}^2$), equilibrium temperature ($T_{\text{eq}}$ in K and °C), **Habitable Zone** status (`0.95`–`1.40` $\sqrt{L_\star}$ AU), tidal-locking state, and **Earth Similarity Index (0–1)** |
+| **Host Star & Cosmic Address** | Spectral class (`O/B/A/F/G/K/M`), distance from Earth in **Light-Years & Parsecs**, constellation, and Galactic `(l, b)` coordinates |
+| **Follow-Up & Observations** | Atmospheric scale height ($H$ in km), **JWST Transmission Spectroscopy Metric (TSM)** & priority tier, NASA Archive period match, 3-panel transit plots, 2D orbit map, and a **5-epoch forward transit ephemeris dossier** |
 
 ---
 
