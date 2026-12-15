@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#02030a">
+  <title>Habitat Finder | SAHA × EXO-SCOPE</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="habitat.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">SAHA <span>× EXO-SCOPE</span></a>
+    <a class="btn back-link" href="/">← Back to the Solar System</a>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p class="eyebrow">EXOPLANET ANALYSIS WORKSPACE</p>
+      <h1>Let’s find your habitat</h1>
+      <p>One click scans a fresh random batch of 10 real starlight records across Kepler, K2, and TESS—honestly classifying both planet candidates and binary-star false positives, and spotlighting an unvisited detection.</p>
+    </section>
+
+    <section class="panel batch-panel">
+      <div class="batch-head">
+        <div>
+          <h2>Auto-Scan Discovery</h2>
+          <p class="hint">Randomly samples 10 Kepler, K2, and TESS light curves, quiets stellar flicker, runs transit search &amp; binary vetting, and scores them with our Random Forest model.</p>
+        </div>
+        <span class="mission-pills"><span class="mpill">Kepler</span><span class="mpill">K2</span><span class="mpill">TESS</span></span>
+      </div>
+      <div class="form-actions">
+        <button id="batch-button" class="btn primary cta-glow" type="button">✦ Discover New World (Auto-Scan)</button>
+        <span id="batch-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <details id="manual-mode" class="manual-mode">
+      <summary>Advanced: Manual Target or CSV Upload</summary>
+      <form id="analysis-form" class="panel" novalidate>
+        <fieldset class="source-choice">
+          <legend>Choose an input source</legend>
+          <label class="choice"><input type="radio" name="source" value="dataset" checked> Collected NASA target</label>
+          <label class="choice"><input type="radio" name="source" value="upload"> Upload a light-curve CSV</label>
+        </fieldset>
+
+        <section id="dataset-fields" class="form-section">
+          <label for="target">Mission target</label>
+          <select id="target" required>
+            <option value="">Loading collected targets…</option>
+          </select>
+          <p class="hint">The target’s available observations and stellar values will be loaded from the project datasets.</p>
+        </section>
+
+        <section id="upload-fields" class="form-section" hidden>
+          <label for="csv-file">Light-curve CSV</label>
+          <input id="csv-file" type="file" accept=".csv,text/csv">
+          <p class="hint">Include numeric <code>TIME</code> and <code>FLUX</code> columns, with at least 60 usable observations. Maximum upload size: 25 MB.</p>
+          <div class="field-grid">
+            <label>Star temperature (K)
+              <input id="star-teff" type="number" min="2300" max="30000" step="1" value="5778">
+              <span class="range-hint">Min: 2,300 K · Max: 30,000 K (Sun = 5,778)</span>
+            </label>
+            <label>Star radius (solar radii)
+              <input id="star-radius" type="number" min="0.08" max="25" step="0.01" value="1">
+              <span class="range-hint">Min: 0.08 R☉ · Max: 25 R☉ (Sun = 1.0)</span>
+            </label>
+            <label>Star mass (solar masses)
+              <input id="star-mass" type="number" min="0.08" max="15" step="0.01" value="1">
+              <span class="range-hint">Min: 0.08 M☉ · Max: 15 M☉ (Sun = 1.0)</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <h2>Transit search</h2>
+          <div class="field-grid period-grid">
+            <label>Minimum period (days)
+              <input id="min-period" type="number" min="0.2" max="30" step="0.1" value="0.4" required>
+              <span class="range-hint">Min: 0.2 d · Max: 30 d (Recommended: 0.4)</span>
+            </label>
+            <label>Maximum period (days)
+              <input id="max-period" type="number" min="0.7" max="365" step="0.5" value="15" required>
+              <span class="range-hint">Min: 0.7 d · Max: 365 d (Recommended: 15)</span>
+            </label>
+          </div>
+        </section>
+
+        <div id="input-guard" class="input-guard" hidden role="alert">
+          <span id="input-guard-msg"></span>
+          <button id="use-suggested-btn" class="btn sm" type="button">Use Suggested Numbers</button>
+        </div>
+
+        <div class="form-actions">
+          <button id="analyze-button" class="btn primary" type="submit">Analyze light curve</button>
+          <span id="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </details>
+
+    <section id="results" class="results" hidden aria-live="polite">
+      <div class="result-heading">
+        <div>
+          <p class="eyebrow" id="result-eyebrow">TOP PLANET CANDIDATE</p>
+          <h2 id="result-target"></h2>
+        </div>
+        <span id="classification" class="classification"></span>
+      </div>
+
+      <section id="stage-3d" class="panel stage-3d">
+        <div class="stage-3d-bar">
+          <div class="stage-3d-tabs" role="tablist" aria-label="3D view mode">
+            <button id="mode-system" class="btn sm active" type="button">3D World &amp; Orbit</button>
+            <button id="mode-galaxy" class="btn sm" type="button">Far From Home (Milky Way)</button>
+            <button id="replay-beam" class="btn sm" type="button" hidden>↻ Replay Light Beam</button>
+          </div>
+          <div class="stage-3d-controls">
+            <span id="stage-3d-badge" class="stage-3d-badge"></span>
+            <button id="zoom-in-3d" class="btn sm" type="button" title="Zoom in">+</button>
+            <button id="zoom-out-3d" class="btn sm" type="button" title="Zoom out">−</button>
+            <button id="maximize-3d" class="btn sm" type="button" title="Maximize 3D view">⛶ Maximize</button>
+          </div>
+        </div>
+        <div class="stage-3d-viewport">
+          <canvas id="gl-result"></canvas>
+          <div id="beam-hud" class="beam-hud" hidden aria-live="polite">
+            <span id="beam-phase" class="beam-phase"></span>
+            <strong id="beam-counter" class="beam-counter"></strong>
+          </div>
+        </div>
+        <p id="stage-3d-caption" class="stage-3d-caption"></p>
+      </section>
+
+      <div id="no-planet-banner" class="no-planet-banner" hidden role="status">
+        <strong>No Planet Discovered:</strong> This periodic dimming signal is classified as a stellar <em>Eclipsing Binary / False Positive</em>, not an exoplanet. Planet-vs-Earth comparison, JWST planetary follow-up, and planetary orbit plots are hidden.
+      </div>
+
+      <div class="result-grid">
+        <article id="card-detection" class="result-card card-accent-cyan">
+          <h3>1. Signal &amp; Detection Confidence</h3>
+          <dl id="detection-output"></dl>
+        </article>
+        <article id="card-planet" class="result-card card-accent-blue">
+          <h3>2. Planet vs. Earth Comparison</h3>
+          <dl id="planet-output"></dl>
+        </article>
+        <article id="card-star" class="result-card card-accent-gold">
+          <h3>3. Host Star &amp; Distance from Home</h3>
+          <dl id="star-output"></dl>
+        </article>
+        <article id="card-followup" class="result-card card-accent-emerald">
+          <h3>4. NASA Verification &amp; JWST Follow-Up</h3>
+          <div id="nasa-badge-row" class="nasa-badge-row"></div>
+          <dl id="followup-output"></dl>
+          <div id="artifact-links" class="artifact-links card-downloads"></div>
+        </article>
+      </div>
+
+      <section id="artifacts-section" class="artifacts">
+        <h3>Light Curve &amp; Orbital Visualizations</h3>
+        <div id="artifact-plots" class="plot-grid"></div>
+      </section>
+    </section>
+
+    <details id="batch-details" class="manual-mode batch-details" hidden>
+      <summary id="batch-details-summary">View Screened Batch Details (10 Targets)</summary>
+      <section id="batch-summary" class="panel batch-summary" aria-live="polite"></section>
+    </details>
+  </main>
+  <script src="vendor/three.min.js"></script>
+  <script src="habitat3d.js"></script>
+  <script src="habitat.js"></script>
+</body>
+</html>

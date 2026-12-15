@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SAHA — EXO-SCOPE</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <h1 id="title">SAHA</h1>
+  <button class="btn" id="skip">Skip intro</button>
+
+  <button id="moonBtn" aria-label="Open star menu" title="Menu">
+    <svg viewBox="0 0 48 48" width="36" height="36">
+      <defs>
+        <radialGradient id="mg" cx="35%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#f7f9ff"/>
+          <stop offset="65%" stop-color="#cfd8ea"/>
+          <stop offset="100%" stop-color="#6d7894"/>
+        </radialGradient>
+        <mask id="mm">
+          <rect width="48" height="48" fill="#fff"/>
+          <circle cx="33" cy="17" r="15" fill="#000" opacity="0.25"/>
+        </mask>
+      </defs>
+      <circle cx="24" cy="24" r="18" fill="url(#mg)" mask="url(#mm)"/>
+      <circle cx="17" cy="18" r="2.6" fill="rgba(90,104,132,0.38)"/>
+      <circle cx="24" cy="29" r="3.4" fill="rgba(90,104,132,0.32)"/>
+      <circle cx="14" cy="28" r="1.7" fill="rgba(90,104,132,0.35)"/>
+      <circle cx="22" cy="13" r="1.4" fill="rgba(90,104,132,0.3)"/>
+    </svg>
+  </button>
+
+  <div id="main">
+    <div id="hero"><a id="bar" href="/habitat">Let’s Find Our Habitat</a></div>
+    <div class="sec">
+      <h2>How the Search Began</h2>
+      <p>For most of human history, we thought the eight planets around our Sun were all there was. Then telescopes like Kepler, K2, and TESS stared patiently into the dark—waiting for a distant star to blink by a fraction of a percent as an unseen world crossed its face. Those tiny shadows turned quiet points of light into thousands of real places.</p>
+    </div>
+    <div class="sec">
+      <h2>Turning Starlight Into Worlds</h2>
+      <p>All we start with is a record of starlight over time. Our engine gently quiets the flicker of active stars, catches the faint rhythmic shadows of orbiting planets, filters out binary-star lookalikes, and translates a simple dip in brightness into a living profile—telling you a planet’s size, temperature, distance from home, and even what you would weigh standing on its surface.</p>
+    </div>
+    <div class="sec">
+      <h2>Earth — Where Every Comparison Begins</h2>
+      <p>Before searching the galaxy, we look back at the only home we have ever known—a tilted blue ocean spinning at 1 AU in the gentle warmth of a G-type star. Whenever you’re ready, open the Moon menu at the top right or click above to see what other worlds might be waiting out there.</p>
+    </div>
+    <div class="sec sec-end">
+      <div id="soul-quote" class="soul-quote" aria-label="Made by people. Built for humanity.">
+        <div class="soul-line" data-text="Made by"></div>
+        <div class="soul-line" data-text="people."></div>
+        <div class="soul-line soul-gap" data-text="Built for"></div>
+        <div class="soul-line" data-text="humanity."></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="menu"></div>
+  <div id="card"></div>
+  <button class="btn" id="close">Close</button>
+  <div id="panel"><div class="in" id="pin"></div></div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

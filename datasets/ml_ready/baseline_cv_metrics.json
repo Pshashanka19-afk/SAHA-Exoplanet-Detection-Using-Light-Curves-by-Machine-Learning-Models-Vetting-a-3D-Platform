@@ -1,0 +1,12 @@
+{
+  "total_targets_extracted": 36,
+  "supervised_samples_confirmed_vs_fp": 27,
+  "class_counts": {
+    "Confirmed Planet": 15,
+    "False Positive": 12
+  },
+  "cv_folds": 5,
+  "roc_auc": 0.8583,
+  "pr_auc": 0.9002,
+  "f1_score": 0.75
+}
