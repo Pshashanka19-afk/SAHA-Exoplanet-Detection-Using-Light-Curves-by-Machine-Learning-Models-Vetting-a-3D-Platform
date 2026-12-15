@@ -1,4 +1,4 @@
-# SAHA — Evidence-Driven Exoplanet Detection, Vetting & 3D Exploration Platform
+# SAHA —  Exoplanet Detection using Vetting & 3D Exploration Platform
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
