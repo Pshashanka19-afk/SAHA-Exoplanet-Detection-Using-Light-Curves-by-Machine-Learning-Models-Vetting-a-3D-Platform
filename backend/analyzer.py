@@ -106,12 +106,35 @@ def _spectral_type(teff: float) -> str:
 
 
 def _estimate_mass_earth(r_earth: float) -> float:
-    """Chen & Kipping (2017) probabilistic mass-radius scaling in Earth masses."""
+    """Estimate mass in Earth masses using Chen & Kipping (2017) Forecaster inversion.
+
+    Inverted log-linear relation: log10(M / M_earth) = (log10(R / R_earth) - C) / S
+    for the non-degenerate Terran, Neptunian, and Stellar regimes. Inside the degenerate
+    Jovian regime (11.1 <= R < 14.3 R_earth, S = -0.044), returns the 1 M_J (317.83 M_earth)
+    reference value and flags the degeneracy via _mass_source_label.
+    """
+    r_safe = max(float(r_earth), 1e-6)
+    log_r = math.log10(r_safe)
+    if r_safe < 1.23:
+        return float(10.0 ** ((log_r - 0.00346) / 0.2790))
+    if r_safe < 11.1:
+        return float(10.0 ** ((log_r - (-0.0925)) / 0.589))
+    if r_safe < 14.3:
+        return 317.83
+    return float(10.0 ** ((log_r - (-2.85)) / 0.881))
+
+
+def _mass_source_label(rv_mass: float | None, r_earth: float) -> str:
+    """Describe whether mass came from RV measurements or which Chen & Kipping regime applies."""
+    if rv_mass is not None:
+        return "Radial Velocity Catalog (Measured)"
     if r_earth < 1.23:
-        return float(1.008 * (r_earth ** 3.58))
-    if r_earth < 14.26:
-        return float(0.81 * (r_earth ** 1.70))
-    return float(317.83 * ((r_earth / 11.2) ** 0.5))
+        return "Chen & Kipping (2017) Terran Law"
+    if r_earth < 11.1:
+        return "Chen & Kipping (2017) Neptunian Law"
+    if r_earth < 14.3:
+        return "Degenerate Jovian Regime (1 M_J Ref; Forecaster Needed)"
+    return "Chen & Kipping (2017) Stellar-Mass Regime"
 
 
 def _composition(density: float, r_earth: float) -> str:
@@ -707,7 +730,7 @@ def analyze_lightcurve(
             "year_vs_earth": f"{period:.2f} days vs Earth 365.25 days",
             "mass_earth": round(m_earth, 2),
             "mass_jupiter": round(m_jup, 3),
-            "mass_source": "Radial Velocity Catalog (Measured)" if rv_mass is not None else "Chen & Kipping (2017) Empirical Scaling",
+            "mass_source": _mass_source_label(rv_mass, r_earth),
             "density_g_cm3": round(density, 2),
             "composition": _composition(density, r_earth),
             "surface_gravity_ms2": round(grav_ms2, 2),
