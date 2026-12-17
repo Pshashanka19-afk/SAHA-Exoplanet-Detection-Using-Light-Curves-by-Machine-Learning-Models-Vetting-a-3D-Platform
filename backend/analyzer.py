@@ -36,15 +36,27 @@ MODEL_PATH = PROJECT_ROOT / "models" / "exoscope_rf.joblib"
 OUTPUTS_DIR = PROJECT_ROOT / "datasets" / "outputs"
 
 AU_KM = 149_597_870.7
-R_SUN_KM = 696_340.0
-R_EARTH_KM = 6_371.0
-R_JUP_KM = 69_911.0
+R_SUN_KM = 695_700.0
+R_EARTH_KM = 6_378.1
+R_JUP_KM = 71_492.0
 R_SUN_TO_EARTH = R_SUN_KM / R_EARTH_KM
+R_JUP_TO_EARTH = R_JUP_KM / R_EARTH_KM
+R_SUN_TO_AU = (R_SUN_KM * 1000.0) / (AU_KM * 1000.0)
+M_SUN_KG = 1.98847e30
 M_EARTH_KG = 5.9722e24
 M_JUP_TO_EARTH = 317.83
+T_EFF_SUN = 5772.0
+KOPPARAPU_T_SUN = 5780.0
+DEEP_ECLIPSE_R_EARTH = 2.0 * R_JUP_TO_EARTH  # 22.418 R_earth (= 2 R_jup)
+BOND_ALBEDO_ASSUMED = 0.30
 G_CONST = 6.67430e-11
 K_B = 1.380649e-23
 PROTON_MASS = 1.6726219e-27
+
+_HZ_COEFFS = {
+    "rg": (1.107, 1.332e-4, 1.58e-8, -8.308e-12, -1.931e-15),
+    "mg": (0.356, 6.171e-5, 1.698e-9, -3.198e-12, -5.575e-16),
+}
 
 FEATURE_COLS = [
     "bls_period_d", "bls_duration_d", "duty_cycle", "primary_depth",
@@ -106,22 +118,20 @@ def _spectral_type(teff: float) -> str:
 
 
 def _estimate_mass_earth(r_earth: float) -> float:
-    """Estimate mass in Earth masses using Chen & Kipping (2017) Forecaster inversion.
+    """Estimate mass in Earth masses using Chen & Kipping (2017) continuous relations.
 
-    Inverted log-linear relation: log10(M / M_earth) = (log10(R / R_earth) - C) / S
-    for the non-degenerate Terran, Neptunian, and Stellar regimes. Inside the degenerate
-    Jovian regime (11.1 <= R < 14.3 R_earth, S = -0.044), returns the 1 M_J (317.83 M_earth)
-    reference value and flags the degeneracy via _mass_source_label.
+    - Terran (R < 1.23 R_E): R = 1.008 * M^0.279  => M = (R / 1.008)^(1 / 0.279)
+    - Neptunian (1.23 <= R < 14.3 R_E): R = 0.808 * M^0.589 => M = (R / 0.808)^(1 / 0.589)
+    - Jovian/degenerate (R >= 14.3 R_E): mass is degenerate (S = -0.044); returns 1 M_J
+      reference (317.83 M_E) solely so downstream float metrics do not crash, while
+      _mass_source_label explicitly flags that forecasting is not uniquely constrained.
     """
     r_safe = max(float(r_earth), 1e-6)
-    log_r = math.log10(r_safe)
     if r_safe < 1.23:
-        return float(10.0 ** ((log_r - 0.00346) / 0.2790))
-    if r_safe < 11.1:
-        return float(10.0 ** ((log_r - (-0.0925)) / 0.589))
+        return float((r_safe / 1.008) ** (1.0 / 0.279))
     if r_safe < 14.3:
-        return 317.83
-    return float(10.0 ** ((log_r - (-2.85)) / 0.881))
+        return float((r_safe / 0.808) ** (1.0 / 0.589))
+    return float(M_JUP_TO_EARTH)
 
 
 def _mass_source_label(rv_mass: float | None, r_earth: float) -> str:
@@ -129,12 +139,10 @@ def _mass_source_label(rv_mass: float | None, r_earth: float) -> str:
     if rv_mass is not None:
         return "Radial Velocity Catalog (Measured)"
     if r_earth < 1.23:
-        return "Chen & Kipping (2017) Terran Law"
-    if r_earth < 11.1:
-        return "Chen & Kipping (2017) Neptunian Law"
+        return "Estimated — Chen & Kipping (2017) Terran Law"
     if r_earth < 14.3:
-        return "Degenerate Jovian Regime (1 M_J Ref; Forecaster Needed)"
-    return "Chen & Kipping (2017) Stellar-Mass Regime"
+        return "Estimated — Chen & Kipping (2017) Neptunian Law"
+    return "Degenerate Jovian Regime (R >= 14.3 R_E; 1 M_J Ref; Forecaster Needed)"
 
 
 def _composition(density: float, r_earth: float) -> str:
@@ -145,18 +153,38 @@ def _composition(density: float, r_earth: float) -> str:
     return "Terrestrial (Rocky / Silicate-Iron)"
 
 
-def _earth_similarity_index(r_earth: float, density: float, t_eq: float) -> float:
-    """Compute standard 4-parameter interior/surface Earth Similarity Index [0, 1]."""
-    terms = [
-        (r_earth, 1.0, 0.57),
-        (density, 5.51, 1.07),
-        (t_eq, 288.0, 5.58),
-    ]
-    prod = 1.0
-    for val, ref, w in terms:
+def _earth_similarity_index(
+    r_earth: float, density: float, v_esc_kms: float, t_eq: float
+) -> tuple[float, float, float]:
+    """Compute Schulze-Makuch et al. (2011) 4-parameter Global, Interior, and Surface ESI [0, 1]."""
+    def _term(val: float, ref: float, w: float) -> float:
         sim = max(0.0, 1.0 - abs(val - ref) / max(val + ref, 1e-6))
-        prod *= sim ** (w / len(terms))
-    return round(float(np.clip(prod, 0.0, 1.0)), 3)
+        return float(sim ** (w / 4.0))
+
+    esi_r = _term(r_earth, 1.0, 0.57)
+    esi_rho = _term(density, 5.51, 1.07)
+    esi_v = _term(v_esc_kms, 11.186, 0.70)
+    esi_t = _term(t_eq, 288.0, 5.58)
+    global_esi = float(np.clip(esi_r * esi_rho * esi_v * esi_t, 0.0, 1.0))
+    interior_esi = float(np.clip(math.sqrt(esi_r * esi_rho), 0.0, 1.0))
+    surface_esi = float(np.clip(math.sqrt(esi_v * esi_t), 0.0, 1.0))
+    return round(global_esi, 3), round(interior_esi, 3), round(surface_esi, 3)
+
+
+def _kopparapu_hz(star_teff: float, star_rad: float) -> tuple[float | None, float | None, float]:
+    """Compute L/L_Sun (IAU Teff_Sun=5772 K) and Kopparapu+2013/2014 conservative HZ [AU]."""
+    l_star = (star_rad ** 2) * ((star_teff / T_EFF_SUN) ** 4)
+    if not (2600.0 <= star_teff <= 7200.0):
+        return None, None, l_star
+    t_s = star_teff - KOPPARAPU_T_SUN
+
+    def _seff(key: str) -> float:
+        s0, a, b, c, d = _HZ_COEFFS[key]
+        return s0 + a * t_s + b * (t_s ** 2) + c * (t_s ** 3) + d * (t_s ** 4)
+
+    hz_in = math.sqrt(l_star / max(_seff("rg"), 1e-6))
+    hz_out = math.sqrt(l_star / max(_seff("mg"), 1e-6))
+    return hz_in, hz_out, l_star
 
 
 _TARGET_DISTANCES_CACHE: dict[str, dict[str, Any]] | None = None
@@ -184,6 +212,7 @@ def _load_target_distances() -> dict[str, dict[str, Any]]:
                         "galactic_l_deg": float(row["galactic_l_deg"]) if row.get("galactic_l_deg") is not None else None,
                         "galactic_b_deg": float(row["galactic_b_deg"]) if row.get("galactic_b_deg") is not None else None,
                         "constellation": row.get("constellation"),
+                        "jmag": float(row["jmag"]) if row.get("jmag") is not None else None,
                     }
                     table[tid.upper()] = entry
                     if mission:
@@ -313,15 +342,28 @@ def load_target_time_flux(mission: str, target_id: str) -> dict[str, Any]:
     first = sub.iloc[0]
     dist_table = _load_target_distances()
     dist_entry = dist_table.get(f"{mission.lower()}|{target_id.upper()}") or dist_table.get(target_id.upper())
+    star_teff_valid = bool(pd.notna(first.get("st_teff_k")))
+    star_rad_valid = bool(pd.notna(first.get("st_rad_solar")))
+    star_mass_valid = bool(pd.notna(first.get("st_mass_solar")))
+    jmag_val = None
+    if "st_jmag" in sub.columns and pd.notna(first.get("st_jmag")):
+        jmag_val = float(first["st_jmag"])
+    elif dist_entry and dist_entry.get("jmag") is not None:
+        jmag_val = float(dist_entry["jmag"])
     return {
         "time": np.concatenate(times),
         "flux": np.concatenate(fluxes),
         "flux_err": np.concatenate(errs),
+        "mission": mission.lower(),
         "target_id": target_id,
         "target_name": str(first["target_name"]),
-        "star_teff": float(first["st_teff_k"]) if pd.notna(first["st_teff_k"]) else 5778.0,
-        "star_rad": float(first["st_rad_solar"]) if pd.notna(first["st_rad_solar"]) else 1.0,
-        "star_mass": float(first["st_mass_solar"]) if pd.notna(first["st_mass_solar"]) else 1.0,
+        "star_teff": float(first["st_teff_k"]) if star_teff_valid else T_EFF_SUN,
+        "star_rad": float(first["st_rad_solar"]) if star_rad_valid else 1.0,
+        "star_mass": float(first["st_mass_solar"]) if star_mass_valid else 1.0,
+        "star_jmag": jmag_val,
+        "star_teff_valid": star_teff_valid,
+        "star_rad_valid": star_rad_valid,
+        "star_mass_valid": star_mass_valid,
         "distance_pc": dist_entry["distance_pc"] if dist_entry else None,
     }
 
@@ -465,9 +507,16 @@ def _save_plots_and_exports(
     last_t = float(np.nanmax(time_c))
     n_next = math.ceil((last_t - t0) / period)
     epochs = [t0 + (n_next + k) * period for k in range(5)]
+    time_frame = results["observational"].get("time_frame", "Input Time Frame")
+    bjd_offset = results["observational"].get("bjd_offset")
+    epoch_lines = [
+        f"  Epoch +{i+1}: {ep:.6f} d ({time_frame})"
+        + (f"  |  BJD {ep + bjd_offset:.6f}" if bjd_offset is not None else "")
+        for i, ep in enumerate(epochs)
+    ]
     dossier_lines = [
         "========================================================================",
-        "EXO-SCOPE / SAHA — ASTRONOMICAL DISCOVERY & VETTING DOSSIER",
+        "SAHA — ASTRONOMICAL DISCOVERY & VETTING DOSSIER",
         "========================================================================",
         f"Target:                {target_label}",
         f"Generated (UTC):       {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}",
@@ -483,20 +532,21 @@ def _save_plots_and_exports(
         "",
         "--- B. PHYSICAL PLANET & SYSTEM PROPERTIES ---",
         f"Planetary Radius:      {results['physics']['radius_earth']:.2f} R_earth ({results['physics']['radius_jupiter']:.3f} R_jup, {results['physics']['radius_km']:.0f} km)",
+        f"Radius Note:           Depth -> R_p assumes valid R_star and neglects limb darkening & dilution",
         f"Semi-Major Axis (a):   {a_au:.5f} AU ({results['physics']['semi_major_axis_mkm']:.2f} million km)",
-        f"Estimated Mass:        {results['physics']['mass_earth']:.2f} M_earth ({results['physics']['mass_jupiter']:.3f} M_jup)",
+        f"Mass & Source:         {results['physics']['mass_earth']:.2f} M_earth ({results['physics']['mass_jupiter']:.3f} M_jup) [{results['physics']['mass_source']}]",
         f"Bulk Density & Type:   {results['physics']['density_g_cm3']:.2f} g/cm^3 — {results['physics']['composition']}",
-        f"Surface Gravity:       {results['physics']['surface_gravity_ms2']:.2f} m/s^2 ({results['physics']['surface_gravity_g']:.2f} g)",
+        f"Surface Gravity:       {results['physics']['surface_gravity_ms2']:.2f} m/s^2 ({results['physics']['surface_gravity_g']:.2f} g) | v_esc = {results['physics']['escape_velocity_kms']:.2f} km/s",
         f"70 kg Explorer Weight: {results['physics']['human_weight_70kg_kg']:.1f} kg-equivalent",
-        f"Host Star:             Teff = {results['physics']['star_teff_k']:.0f} K (Type {results['physics']['star_spectral_type']})",
+        f"Host Star:             Teff = {results['physics']['star_teff_k']:.0f} K (Type {results['physics']['star_spectral_type']}), R* = {results['physics']['star_radius_solar']:.3f} R_sun, M* = {results['physics']['star_mass_solar']:.3f} M_sun ({results['physics']['star_mass_source']})",
         f"Distance from Earth:   {results['physics']['distance_display']}",
-        f"Climate & Habitability:{results['physics']['habitable_zone_status']} | Teq = {results['physics']['equilibrium_temp_k']:.0f} K ({results['physics']['equilibrium_temp_c']:.0f} C) | ESI = {results['physics']['earth_similarity_index']} | {results['physics']['tidal_locking_status']}",
+        f"Climate & Habitability:{results['physics']['habitable_zone_status']} | Teq(A=0.30 assumed) = {results['physics']['equilibrium_temp_k']:.0f} K ({results['physics']['equilibrium_temp_c']:.0f} C) | ESI = {results['physics']['earth_similarity_index']} | {results['physics']['tidal_locking_status']}",
         "",
         "--- C. JWST FEASIBILITY & 5-EPOCH FORWARD EPHEMERIS ---",
-        f"Atmospheric Scale H:   {results['observational']['scale_height_km']:.1f} km",
-        f"JWST TSM Score:        {results['observational']['jwst_tsm']:.1f} ({results['observational']['jwst_priority']})",
-        "Next 5 Predicted Mid-Transit Epochs (in input time frame, days):",
-    ] + [f"  Epoch +{i+1}: {ep:.6f} d" for i, ep in enumerate(epochs)]
+        f"Atmospheric Scale H:   {results['observational']['scale_height_km']:.1f} km (assumed mu = {results['observational']['assumed_mu_g_mol']} g/mol)",
+        f"JWST TSM (Kempton+18): {results['observational']['jwst_tsm']:.1f} ({results['observational']['jwst_priority']})",
+        f"Next 5 Predicted Mid-Transit Epochs ({time_frame}, days):",
+    ] + epoch_lines
 
     p_txt = run_dir / "discovery_dossier.txt"
     p_txt.write_text("\n".join(dossier_lines), encoding="utf-8")
@@ -524,19 +574,29 @@ def analyze_lightcurve(
     flux_err: np.ndarray | None = None,
     min_period: float = 0.4,
     max_period: float = 15.0,
-    star_teff: float = 5778.0,
+    star_teff: float = T_EFF_SUN,
     star_rad: float = 1.0,
     star_mass: float = 1.0,
     target_id: str | None = None,
     target_label: str | None = None,
     star_distance_pc: float | None = None,
+    star_jmag: float | None = None,
+    mission: str | None = None,
+    star_teff_valid: bool = True,
+    star_rad_valid: bool = True,
+    star_mass_valid: bool = True,
 ) -> dict[str, Any]:
     """Run end-to-end preprocessing, BLS, ML vetting, astrophysics, and deliverables."""
-    star_teff = max(_safe_float(star_teff, 5778.0), 2000.0)
+    star_teff = max(_safe_float(star_teff, T_EFF_SUN), 2000.0)
     star_rad = max(_safe_float(star_rad, 1.0), 0.05)
     star_mass = max(_safe_float(star_mass, 1.0), 0.05)
     min_period = max(_safe_float(min_period, 0.4), 0.05)
     max_period = max(_safe_float(max_period, 15.0), min_period + 0.5)
+    jmag_clean: float | None = None
+    if star_jmag is not None:
+        jf = _safe_float(star_jmag, float("nan"))
+        if math.isfinite(jf):
+            jmag_clean = jf
 
     t = np.asarray(time, dtype=float)
     f = np.asarray(flux, dtype=float)
@@ -629,6 +689,13 @@ def analyze_lightcurve(
     u_flat = _u_shape_flatness(local_vec)
     n_transits = int(np.floor(baseline / period)) + 1
 
+    # Derive approximate planet radius before ML gating so deep eclipses use physical size
+    # (R_p >= 22.42 R_earth = 2 R_J) when valid R_star is available, else depth >= 0.04.
+    r_earth = float(star_rad * R_SUN_TO_EARTH * math.sqrt(depth))
+    r_jup = r_earth * (R_EARTH_KM / R_JUP_KM)
+    r_km = r_earth * R_EARTH_KM
+    deep_eclipse_flag = (r_earth >= DEEP_ECLIPSE_R_EARTH) if star_rad_valid else (depth >= 0.04)
+
     # ML prediction + physical deep-eclipse guard
     feat_row = pd.DataFrame([{
         "bls_period_d": _safe_float(period), "bls_duration_d": _safe_float(duration),
@@ -638,48 +705,69 @@ def analyze_lightcurve(
         "odd_even_sigma": _safe_float(oe_sigma), "odd_even_relative": _safe_float(oe_rel),
         "secondary_depth": _safe_float(sec_depth), "secondary_snr": _safe_float(sec_snr),
         "harmonic_delta_log_likelihood": _safe_float(harm_dll), "u_shape_flatness": _safe_float(u_flat),
-        "star_teff_k": _safe_float(star_teff, 5778.0), "star_radius_solar": _safe_float(star_rad, 1.0),
+        "star_teff_k": _safe_float(star_teff, T_EFF_SUN), "star_radius_solar": _safe_float(star_rad, 1.0),
     }]).replace([np.inf, -np.inf], np.nan)
     model = get_or_train_model()
     prob_planet = float(model.predict_proba(feat_row)[0, 1]) if model is not None else (0.85 if sde >= 6.0 else 0.3)
-    if depth >= 0.04 or (oe_sigma >= 5.0 and oe_rel >= 0.30) or (sec_snr >= 6.0 and sec_depth > 0.2 * depth):
+    if deep_eclipse_flag or (oe_sigma >= 5.0 and oe_rel >= 0.30) or (sec_snr >= 6.0 and sec_depth > 0.2 * depth):
         prob_planet = min(prob_planet, 0.15)
     cls_label = "Planet Candidate" if prob_planet >= 0.5 else "Eclipsing Binary (False Positive)"
 
-    # Physics derivations
-    r_earth = float(star_rad * R_SUN_TO_EARTH * math.sqrt(depth))
-    r_jup = r_earth * (R_EARTH_KM / R_JUP_KM)
-    r_km = r_earth * R_EARTH_KM
+    # Physics derivations (IAU 2015 nominal constants)
     p_sec = period * 86400.0
-    m_star_kg = star_mass * 1.98847e30
+    m_star_kg = star_mass * M_SUN_KG
     a_m = (G_CONST * m_star_kg * (p_sec ** 2) / (4.0 * math.pi ** 2)) ** (1.0 / 3.0)
     a_au = a_m / (AU_KM * 1000.0)
     a_mkm = a_au * AU_KM / 1e6
 
     rv_mass = _lookup_rv_mass(target_id, target_label, period)
     m_earth = rv_mass if rv_mass is not None else _estimate_mass_earth(r_earth)
+    mass_is_estimated = rv_mass is None
     m_jup = m_earth / M_JUP_TO_EARTH
-    vol_cm3 = (4.0 / 3.0) * math.pi * ((r_km * 1e5) ** 3)
-    density = (m_earth * M_EARTH_KG * 1000.0) / max(vol_cm3, 1e-9)
+    density = 5.51 * m_earth / max(r_earth ** 3, 1e-9)
     grav_ms2 = (G_CONST * m_earth * M_EARTH_KG) / max((r_km * 1000.0) ** 2, 1.0)
     grav_g = grav_ms2 / 9.80665
+    v_esc_kms = 11.186 * math.sqrt(max(m_earth, 0.0) / max(r_earth, 1e-6))
     weight_70kg = 70.0 * grav_g
     orbital_vel_kms = (2.0 * math.pi * a_au * AU_KM) / p_sec
     orbital_vel_ratio = orbital_vel_kms / 29.78
 
-    l_star = (star_rad ** 2) * ((star_teff / 5778.0) ** 4)
+    hz_in, hz_out, l_star = _kopparapu_hz(star_teff, star_rad)
     insol = l_star / max(a_au ** 2, 1e-8)
-    t_eq = 278.6 * ((1.0 - 0.30) ** 0.25) * (l_star ** 0.25) / math.sqrt(max(a_au, 1e-6))
-    hz_in, hz_out = 0.95 * math.sqrt(l_star), 1.40 * math.sqrt(l_star)
-    hz_status = "Inside Habitable Zone" if hz_in <= a_au <= hz_out else ("Too Hot" if a_au < hz_in else "Too Cold")
-    esi = _earth_similarity_index(r_earth, density, t_eq)
+    rs_over_a = (star_rad * R_SUN_TO_AU) / max(a_au, 1e-8)
+    t_eq_tsm = star_teff * math.sqrt(rs_over_a) * ((0.25 * (1.0 - 0.0)) ** 0.25)
+    t_eq = star_teff * math.sqrt(rs_over_a) * ((0.25 * (1.0 - BOND_ALBEDO_ASSUMED)) ** 0.25)
+
+    if hz_in is None or hz_out is None:
+        hz_status = "HZ Unavailable (Teff outside 2,600–7,200 K)"
+    elif hz_in <= a_au <= hz_out:
+        hz_status = "Inside Conservative Habitable Zone"
+    elif a_au < hz_in:
+        hz_status = "Too Hot (Inside Inner HZ Edge)"
+    else:
+        hz_status = "Too Cold (Outside Outer HZ Edge)"
+
+    esi, esi_interior, esi_surface = _earth_similarity_index(r_earth, density, v_esc_kms, t_eq)
     tidal_lock = "Tidally Locked Eyeball World" if period < 25.0 else "Non-Synchronous Rotation Possible"
 
     mu_g_mol = 18.0 if r_earth < 1.5 else (4.0 if r_earth < 2.75 else 2.3)
     scale_h_km = (8.314462618 * t_eq) / (mu_g_mol * max(grav_ms2, 0.1))
+
+    # Kempton et al. (2018) TSM (A = 0 equilibrium temperature + 10^(-mJ / 5))
     tsm_c = 0.190 if r_earth < 1.5 else (1.26 if r_earth < 2.75 else (1.28 if r_earth < 4.0 else 1.15))
-    tsm = tsm_c * (r_earth ** 3) * t_eq / (max(m_earth, 0.1) * (star_rad ** 2))
-    jwst_prio = "High Priority" if tsm >= 40 else ("Feasible" if tsm >= 12 else "Challenging")
+    tsm_base = tsm_c * (r_earth ** 3) * t_eq_tsm / (max(m_earth, 0.1) * (star_rad ** 2))
+    tsm_calibrated = jmag_clean is not None
+    if tsm_calibrated:
+        tsm = tsm_base * (10.0 ** (-jmag_clean / 5.0))
+        if r_earth >= 10.0:
+            jwst_prio = "Outside Calibration (R >= 10 R_E)"
+        elif r_earth < 1.5:
+            jwst_prio = "High Priority" if tsm > 10.0 else "Below Kempton Cutoff"
+        else:
+            jwst_prio = "High Priority" if tsm > 90.0 else "Below Kempton Cutoff"
+    else:
+        tsm = tsm_base
+        jwst_prio = "Brightness-Uncalibrated (No J-mag)"
 
     nasa_info = _lookup_nasa_and_distance(target_id, period, depth)
     dist_pc = _safe_float(star_distance_pc, 0.0) or _safe_float(nasa_info["distance_pc"], 0.0) or None
@@ -693,6 +781,17 @@ def analyze_lightcurve(
 
     odd_even_passed = not (oe_sigma >= 5.0 and oe_rel >= 0.30)
     sec_eclipse_passed = not (sec_snr >= 6.0 and sec_depth > 0.2 * depth)
+
+    m_norm = (mission or "").strip().lower()
+    if not m_norm and target_id:
+        tid_u = target_id.upper()
+        m_norm = "kepler" if tid_u.startswith("KIC") else ("k2" if tid_u.startswith("EPIC") else ("tess" if tid_u.startswith("TIC") else ""))
+    if m_norm in ("kepler", "k2"):
+        time_frame, bjd_offset = "BKJD", 2454833.0
+    elif m_norm == "tess":
+        time_frame, bjd_offset = "BTJD", 2457000.0
+    else:
+        time_frame, bjd_offset = "Input Time Frame", None
 
     label = target_label or target_id or "Custom Light Curve"
     safe_slug = "".join(ch if ch.isalnum() else "_" for ch in (target_id or label)).strip("_")[:24] or "run"
@@ -717,11 +816,13 @@ def analyze_lightcurve(
             "secondary_eclipse_passed": sec_eclipse_passed,
             "u_shape_flatness": round(u_flat, 3),
             "harmonic_corrected": harmonic_corrected,
+            "deep_eclipse_criterion": f"R_p >= {DEEP_ECLIPSE_R_EARTH:.2f} R_E" if star_rad_valid else "depth >= 0.04 (fallback: R* unavailable)",
         },
         "physics": {
             "radius_earth": round(r_earth, 2),
             "radius_jupiter": round(r_jup, 3),
             "radius_km": round(r_km, 0),
+            "radius_approximate": True,
             "semi_major_axis_au": round(a_au, 5),
             "semi_major_axis_mkm": round(a_mkm, 2),
             "orbital_velocity_kms": round(orbital_vel_kms, 2),
@@ -731,17 +832,23 @@ def analyze_lightcurve(
             "mass_earth": round(m_earth, 2),
             "mass_jupiter": round(m_jup, 3),
             "mass_source": _mass_source_label(rv_mass, r_earth),
+            "mass_is_estimated": mass_is_estimated,
             "density_g_cm3": round(density, 2),
             "composition": _composition(density, r_earth),
             "surface_gravity_ms2": round(grav_ms2, 2),
             "surface_gravity_g": round(grav_g, 2),
+            "escape_velocity_kms": round(v_esc_kms, 2),
             "human_weight_70kg_kg": round(weight_70kg, 1),
             "star_teff_k": round(star_teff, 0),
             "star_spectral_type": _spectral_type(star_teff),
             "star_radius_solar": round(star_rad, 3),
+            "star_radius_source": "Catalog / Input" if star_rad_valid else "Fallback 1.0 R_sun (catalog R* unavailable)",
+            "star_mass_solar": round(star_mass, 3),
+            "star_mass_source": "Catalog / Input" if star_mass_valid else "Fallback 1.0 M_sun (catalog M* unavailable)",
+            "star_jmag": round(jmag_clean, 3) if jmag_clean is not None else None,
             "star_luminosity_solar": round(l_star, 3),
-            "solar_comparison": "Sun: 5,778 K, G class, 1.0 R_sun, 1.0 L_sun",
-            "earth_comparison": "Earth: 1.0 R_earth, 5.515 g/cm^3, 9.80665 m/s^2, 365.25 d, 1.0 S_earth (1,361 W/m^2)",
+            "solar_comparison": "Sun: 5,772 K (IAU 2015), G class, 1.0 R_sun, 1.0 L_sun",
+            "earth_comparison": "Earth: 1.0 R_earth (6,378.1 km eq.), 5.51 g/cm^3, 11.186 km/s v_esc, 365.256 d",
             "distance_ly": round(dist_ly, 1) if dist_ly else None,
             "distance_pc": round(dist_pc, 1) if dist_pc else None,
             "distance_display": dist_disp,
@@ -751,20 +858,28 @@ def analyze_lightcurve(
             "galactic_b_deg": nasa_info.get("galactic_b_deg"),
             "equilibrium_temp_k": round(t_eq, 1),
             "equilibrium_temp_c": round(t_eq - 273.15, 1),
+            "equilibrium_temp_albedo_assumed": BOND_ALBEDO_ASSUMED,
+            "equilibrium_temp_tsm_k": round(t_eq_tsm, 1),
             "insolation_earth": round(insol, 2),
             "insolation_w_m2": round(insol * 1361.0, 1),
             "earth_insolation_comparison": f"{insol:.2f} S_earth ({insol * 1361.0:.1f} W/m²) vs Earth 1.00 S_earth (1,361 W/m²)",
-            "hz_inner_au": round(hz_in, 3),
-            "hz_outer_au": round(hz_out, 3),
+            "hz_inner_au": round(hz_in, 3) if hz_in is not None else None,
+            "hz_outer_au": round(hz_out, 3) if hz_out is not None else None,
             "habitable_zone_status": hz_status,
             "earth_similarity_index": esi,
+            "earth_similarity_interior": esi_interior,
+            "earth_similarity_surface": esi_surface,
             "tidal_locking_status": tidal_lock,
         },
         "observational": {
             "nasa_cross_match": nasa_info["status"],
             "scale_height_km": round(scale_h_km, 1),
+            "assumed_mu_g_mol": mu_g_mol,
             "jwst_tsm": round(tsm, 1),
+            "jwst_tsm_calibrated": tsm_calibrated,
             "jwst_priority": jwst_prio,
+            "time_frame": time_frame,
+            "bjd_offset": bjd_offset,
         },
     }
 

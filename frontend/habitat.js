@@ -439,7 +439,7 @@
         planetEl,
         "Size",
         formatSize(p),
-        "Earth radius = 6,371 km"
+        "Approx. R_p = √depth · R* · 109.076 (Earth eq. radius = 6,378.1 km)"
       );
       appendFriendlyRow(
         planetEl,
@@ -451,7 +451,7 @@
         planetEl,
         "Surface Gravity",
         Number(p.surface_gravity_g).toFixed(2) + " g (" + Number(p.surface_gravity_ms2).toFixed(1) + " m/s²)",
-        "A 70 kg person weighs " + Number(p.human_weight_70kg_kg).toFixed(1) + " kg here"
+        "Escape velocity: " + Number(p.escape_velocity_kms || 0).toFixed(1) + " km/s · 70 kg person weighs " + Number(p.human_weight_70kg_kg).toFixed(1) + " kg"
       );
       appendFriendlyRow(
         planetEl,
@@ -462,7 +462,7 @@
       appendFriendlyRow(
         planetEl,
         "Year Length & Speed",
-        Number(p.year_length_days).toFixed(1) + " days vs Earth's 365.25 days",
+        Number(p.year_length_days).toFixed(1) + " days vs Earth's 365.256 days",
         p.orbital_velocity_kms !== undefined
           ? "Travels at " + Number(p.orbital_velocity_kms).toFixed(1) + " km/s (" + Number(p.orbital_velocity_earth_ratio).toFixed(2) + "× Earth's 29.8 km/s)"
           : null
@@ -471,19 +471,19 @@
         planetEl,
         "Density & Composition",
         Number(p.density_g_cm3).toFixed(2) + " g/cm³ — " + p.composition,
-        "Earth's bulk density is 5.515 g/cm³"
+        "Earth reference bulk density = 5.51 g/cm³"
       );
       appendFriendlyRow(
         planetEl,
         "Temperature & Climate",
         Math.round(p.equilibrium_temp_c).toLocaleString() + " °C (" + Math.round(p.equilibrium_temp_k).toLocaleString() + " K) · " + p.habitable_zone_status + " · " + p.tidal_locking_status,
-        "Receives " + Number(p.insolation_earth).toFixed(1) + "× Earth's sunlight (" + Math.round(p.insolation_w_m2).toLocaleString() + " W/m² vs 1,361)"
+        "Assumed Bond albedo A = 0.30 · Receives " + Number(p.insolation_earth).toFixed(1) + "× Earth flux (" + Math.round(p.insolation_w_m2).toLocaleString() + " W/m²)"
       );
       appendFriendlyRow(
         planetEl,
         "Earth Similarity Index",
-        Number(p.earth_similarity_index).toFixed(3) + " / 1.00",
-        "0.00 = completely alien · 1.00 = Earth twin"
+        Number(p.earth_similarity_index).toFixed(3) + " / 1.00" + (p.mass_is_estimated ? " (Estimated)" : ""),
+        "Interior: " + Number(p.earth_similarity_interior || 0).toFixed(3) + " · Surface: " + Number(p.earth_similarity_surface || 0).toFixed(3) + " (4-param Schulze-Makuch)"
       );
     }
 
@@ -494,13 +494,13 @@
       starEl,
       "Host Star",
       Math.round(p.star_teff_k).toLocaleString() + " K · " + (SPECTRAL_DESCRIPTIONS[p.star_spectral_type] || (p.star_spectral_type + "-type Star")),
-      "Compared to our Sun: 5,778 K (G-type Yellow Dwarf)"
+      "Compared to our Sun: 5,772 K (IAU 2015) · M* = " + Number(p.star_mass_solar || 1).toFixed(2) + " M☉" + (p.star_jmag !== null && p.star_jmag !== undefined ? " · J = " + Number(p.star_jmag).toFixed(2) : "")
     );
     appendFriendlyRow(
       starEl,
       "Star Size",
       Number(p.star_radius_solar).toFixed(2) + "× Sun",
-      "1.00× = Radius of our Sun"
+      p.star_radius_source || "1.00× = Radius of our Sun"
     );
     appendFriendlyRow(
       starEl,
@@ -553,13 +553,15 @@
         followupEl,
         "JWST Atmospheric Scale Height",
         Number(o.scale_height_km).toFixed(1) + " km",
-        "How puffy the atmosphere is for starlight spectroscopy"
+        "Approx. scale height (assumed mu = " + Number(o.assumed_mu_g_mol || 2.3) + " g/mol, A = 0.30)"
       );
       appendFriendlyRow(
         followupEl,
         "JWST Follow-Up Score (TSM)",
         Number(o.jwst_tsm).toFixed(1) + " — " + o.jwst_priority,
-        "Transmission Spectroscopy Metric for James Webb Space Telescope"
+        o.jwst_tsm_calibrated
+          ? "Kempton et al. (2018) Eq. 1 (A = 0 Teq & 2MASS J = " + Number(p.star_jmag).toFixed(2) + ")"
+          : "Brightness-uncalibrated (missing 2MASS J-mag — Kempton cutoffs omitted)"
       );
 
       var artifacts = o.artifacts || {};
@@ -632,6 +634,9 @@
         formData.append("star_teff", $("star-teff").value);
         formData.append("star_rad", $("star-radius").value);
         formData.append("star_mass", $("star-mass").value);
+        if ($("star-jmag") && $("star-jmag").value !== "") {
+          formData.append("star_jmag", $("star-jmag").value);
+        }
         response = await fetch("/api/analyze/csv", { method: "POST", body: formData });
       }
 

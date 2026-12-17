@@ -81,6 +81,11 @@ def _run_target(mission: str, target_id: str, min_period: float, max_period: flo
         target_id=loaded["target_id"],
         target_label=f"{mission.upper()} | {loaded['target_id']} ({loaded['target_name']})",
         star_distance_pc=loaded.get("distance_pc"),
+        star_jmag=loaded.get("star_jmag"),
+        mission=loaded.get("mission") or mission,
+        star_teff_valid=loaded.get("star_teff_valid", True),
+        star_rad_valid=loaded.get("star_rad_valid", True),
+        star_mass_valid=loaded.get("star_mass_valid", True),
     )
 
 
@@ -275,20 +280,23 @@ async def analyze_uploaded_csv(
     file: UploadFile = File(...),
     min_period: float = Form(0.4),
     max_period: float = Form(15.0),
-    star_teff: float = Form(5778.0),
+    star_teff: float = Form(5772.0),
     star_rad: float = Form(1.0),
     star_mass: float = Form(1.0),
+    star_jmag: float | None = Form(None),
 ) -> dict[str, Any]:
     if not (0.2 <= min_period <= 30.0):
         raise HTTPException(status_code=422, detail="Minimum period must be between 0.2 and 30 days (recommended: 0.4).")
     if not (0.7 <= max_period <= 365.0) or max_period < min_period + 0.5:
         raise HTTPException(status_code=422, detail="Maximum period must be between 0.7 and 365 days and at least 0.5 days above minimum period (recommended: 15).")
     if not (2300.0 <= star_teff <= 30000.0):
-        raise HTTPException(status_code=422, detail="Star temperature must be between 2,300 K and 30,000 K (recommended: 5,778 K).")
+        raise HTTPException(status_code=422, detail="Star temperature must be between 2,300 K and 30,000 K (Sun = 5,772 K).")
     if not (0.08 <= star_rad <= 25.0):
         raise HTTPException(status_code=422, detail="Star radius must be between 0.08 and 25.0 solar radii (recommended: 1.0).")
     if not (0.08 <= star_mass <= 15.0):
         raise HTTPException(status_code=422, detail="Star mass must be between 0.08 and 15.0 solar masses (recommended: 1.0).")
+    if star_jmag is not None and not (-5.0 <= star_jmag <= 30.0):
+        raise HTTPException(status_code=422, detail="Star J-band magnitude must be between -5.0 and 30.0 mag.")
     try:
         raw = await file.read(25 * 1024 * 1024 + 1)
         if len(raw) > 25 * 1024 * 1024:
@@ -325,6 +333,7 @@ async def analyze_uploaded_csv(
             star_rad=star_rad,
             star_mass=star_mass,
             target_label=file.filename or "Uploaded Light Curve",
+            star_jmag=star_jmag,
         )
     except HTTPException:
         raise

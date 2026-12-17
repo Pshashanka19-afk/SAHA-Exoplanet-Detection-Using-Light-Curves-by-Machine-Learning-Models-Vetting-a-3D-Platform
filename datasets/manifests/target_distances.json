@@ -13,7 +13,10 @@
       "dec_deg": 47.96952,
       "galactic_l_deg": 80.03,
       "galactic_b_deg": 13.98,
-      "constellation": "Cygnus"
+      "constellation": "Cygnus",
+      "jmag": 9.555,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.449
     },
     {
       "mission": "kepler",
@@ -27,7 +30,10 @@
       "dec_deg": 49.3164,
       "galactic_l_deg": 79.85,
       "galactic_b_deg": 17.81,
-      "constellation": "Draco"
+      "constellation": "Draco",
+      "jmag": 10.232,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.971
     },
     {
       "mission": "kepler",
@@ -41,7 +47,10 @@
       "dec_deg": 46.86836,
       "galactic_l_deg": 77.51,
       "galactic_b_deg": 16.81,
-      "constellation": "Lyra"
+      "constellation": "Lyra",
+      "jmag": 9.466,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 2.466
     },
     {
       "mission": "kepler",
@@ -55,7 +64,10 @@
       "dec_deg": 49.14012,
       "galactic_l_deg": 82.3,
       "galactic_b_deg": 12.15,
-      "constellation": "Cygnus"
+      "constellation": "Cygnus",
+      "jmag": 12.578,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.003
     },
     {
       "mission": "kepler",
@@ -69,7 +81,10 @@
       "dec_deg": 42.45108,
       "galactic_l_deg": 71.66,
       "galactic_b_deg": 19.01,
-      "constellation": "Lyra"
+      "constellation": "Lyra",
+      "jmag": 12.576,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.132
     },
     {
       "mission": "kepler",
@@ -83,7 +98,10 @@
       "dec_deg": 47.37778,
       "galactic_l_deg": 81.68,
       "galactic_b_deg": 9.61,
-      "constellation": "Cygnus"
+      "constellation": "Cygnus",
+      "jmag": 11.768,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.461
     },
     {
       "mission": "kepler",
@@ -97,7 +115,10 @@
       "dec_deg": 50.65161,
       "galactic_l_deg": 81.46,
       "galactic_b_deg": 17.56,
-      "constellation": "Cygnus"
+      "constellation": "Cygnus",
+      "jmag": 12.489,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.963
     },
     {
       "mission": "kepler",
@@ -111,7 +132,10 @@
       "dec_deg": 47.46996,
       "galactic_l_deg": 76.76,
       "galactic_b_deg": 20.47,
-      "constellation": "Lyra"
+      "constellation": "Lyra",
+      "jmag": 12.103,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.064
     },
     {
       "mission": "kepler",
@@ -125,7 +149,10 @@
       "dec_deg": 46.95708,
       "galactic_l_deg": 77.75,
       "galactic_b_deg": 16.47,
-      "constellation": "Lyra"
+      "constellation": "Lyra",
+      "jmag": 9.57,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.094
     },
     {
       "mission": "kepler",
@@ -139,7 +166,10 @@
       "dec_deg": 45.05246,
       "galactic_l_deg": 74.81,
       "galactic_b_deg": 18.42,
-      "constellation": "Lyra"
+      "constellation": "Lyra",
+      "jmag": 10.803,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.3
     },
     {
       "mission": "kepler",
@@ -153,7 +183,10 @@
       "dec_deg": 47.99647,
       "galactic_l_deg": 79.0,
       "galactic_b_deg": 16.28,
-      "constellation": "Cygnus"
+      "constellation": "Cygnus",
+      "jmag": 13.056,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 2.76
     },
     {
       "mission": "kepler",
@@ -167,7 +200,10 @@
       "dec_deg": 41.76974,
       "galactic_l_deg": 73.68,
       "galactic_b_deg": 12.54,
-      "constellation": "Lyra"
+      "constellation": "Lyra",
+      "jmag": 11.749,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.994
     },
     {
       "mission": "k2",
@@ -181,7 +217,10 @@
       "dec_deg": -18.01117,
       "galactic_l_deg": 40.46,
       "galactic_b_deg": -55.41,
-      "constellation": "Aquarius"
+      "constellation": "Aquarius",
+      "jmag": 7.202,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.01
     },
     {
       "mission": "k2",
@@ -195,7 +234,10 @@
       "dec_deg": 4.38147,
       "galactic_l_deg": 115.11,
       "galactic_b_deg": -58.24,
-      "constellation": "Pisces"
+      "constellation": "Pisces",
+      "jmag": 7.548,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.837
     },
     {
       "mission": "k2",
@@ -209,7 +251,10 @@
       "dec_deg": 10.12903,
       "galactic_l_deg": 230.81,
       "galactic_b_deg": 50.25,
-      "constellation": "Leo"
+      "constellation": "Leo",
+      "jmag": 8.091,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.992
     },
     {
       "mission": "k2",
@@ -223,7 +268,10 @@
       "dec_deg": -0.39348,
       "galactic_l_deg": 283.25,
       "galactic_b_deg": 61.04,
-      "constellation": "Virgo"
+      "constellation": "Virgo",
+      "jmag": 8.116,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.091
     },
     {
       "mission": "k2",
@@ -237,7 +285,10 @@
       "dec_deg": 14.36792,
       "galactic_l_deg": 216.5,
       "galactic_b_deg": 39.62,
-      "constellation": "Cancer"
+      "constellation": "Cancer",
+      "jmag": 8.315,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.18
     },
     {
       "mission": "k2",
@@ -251,7 +302,9 @@
       "dec_deg": 20.153,
       "galactic_l_deg": 203.9,
       "galactic_b_deg": 29.22,
-      "constellation": "Cancer"
+      "constellation": "Cancer",
+      "jmag": 5.963,
+      "jmag_source": "MAST TICv8 / 2MASS"
     },
     {
       "mission": "k2",
@@ -265,7 +318,10 @@
       "dec_deg": 1.05523,
       "galactic_l_deg": 261.42,
       "galactic_b_deg": 56.93,
-      "constellation": "Leo"
+      "constellation": "Leo",
+      "jmag": 7.691,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.93
     },
     {
       "mission": "k2",
@@ -279,7 +335,10 @@
       "dec_deg": -25.50793,
       "galactic_l_deg": 355.57,
       "galactic_b_deg": 12.3,
-      "constellation": "Scorpius"
+      "constellation": "Scorpius",
+      "jmag": 8.151,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 2.003
     },
     {
       "mission": "k2",
@@ -293,7 +352,10 @@
       "dec_deg": -20.98308,
       "galactic_l_deg": 350.88,
       "galactic_b_deg": 24.09,
-      "constellation": "Scorpius"
+      "constellation": "Scorpius",
+      "jmag": 5.764,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 3.165
     },
     {
       "mission": "k2",
@@ -307,7 +369,9 @@
       "dec_deg": -23.40521,
       "galactic_l_deg": 353.72,
       "galactic_b_deg": 17.71,
-      "constellation": "Ophiucus"
+      "constellation": "Ophiucus",
+      "jmag": 6.108,
+      "jmag_source": "MAST TICv8 / 2MASS"
     },
     {
       "mission": "k2",
@@ -321,7 +385,10 @@
       "dec_deg": 19.68674,
       "galactic_l_deg": 205.89,
       "galactic_b_deg": 32.48,
-      "constellation": "Cancer"
+      "constellation": "Cancer",
+      "jmag": 7.327,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.96
     },
     {
       "mission": "k2",
@@ -335,7 +402,10 @@
       "dec_deg": 24.28834,
       "galactic_l_deg": 166.53,
       "galactic_b_deg": -23.32,
-      "constellation": "Taurus"
+      "constellation": "Taurus",
+      "jmag": 6.635,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 2.55
     },
     {
       "mission": "tess",
@@ -349,7 +419,10 @@
       "dec_deg": 57.16835,
       "galactic_l_deg": 109.9,
       "galactic_b_deg": -3.2,
-      "constellation": "Cassiopeia"
+      "constellation": "Cassiopeia",
+      "jmag": 3.981,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.8
     },
     {
       "mission": "tess",
@@ -363,7 +436,10 @@
       "dec_deg": -48.31763,
       "galactic_l_deg": 327.08,
       "galactic_b_deg": 7.38,
-      "constellation": "Lupus"
+      "constellation": "Lupus",
+      "jmag": 4.308,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.03
     },
     {
       "mission": "tess",
@@ -377,7 +453,10 @@
       "dec_deg": -80.46912,
       "galactic_l_deg": 292.51,
       "galactic_b_deg": -29.78,
-      "constellation": "Mensa"
+      "constellation": "Mensa",
+      "jmag": 4.869,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.1
     },
     {
       "mission": "tess",
@@ -391,7 +470,10 @@
       "dec_deg": 28.33082,
       "galactic_l_deg": 196.79,
       "galactic_b_deg": 37.7,
-      "constellation": "Cancer"
+      "constellation": "Cancer",
+      "jmag": 4.768,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 0.9
     },
     {
       "mission": "tess",
@@ -405,7 +487,10 @@
       "dec_deg": 52.79069,
       "galactic_l_deg": 80.14,
       "galactic_b_deg": 34.09,
-      "constellation": "Draco"
+      "constellation": "Draco",
+      "jmag": 5.269,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.04
     },
     {
       "mission": "tess",
@@ -419,7 +504,10 @@
       "dec_deg": 70.29728,
       "galactic_l_deg": 113.39,
       "galactic_b_deg": 9.61,
-      "constellation": "Cepheus"
+      "constellation": "Cepheus",
+      "jmag": 6.862,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.61
     },
     {
       "mission": "tess",
@@ -433,7 +521,9 @@
       "dec_deg": 62.24575,
       "galactic_l_deg": 144.87,
       "galactic_b_deg": 8.69,
-      "constellation": "Camelopardalis"
+      "constellation": "Camelopardalis",
+      "jmag": 6.483,
+      "jmag_source": "MAST TICv8 / 2MASS"
     },
     {
       "mission": "tess",
@@ -447,7 +537,10 @@
       "dec_deg": 55.85994,
       "galactic_l_deg": 161.25,
       "galactic_b_deg": 40.19,
-      "constellation": "Ursa Major"
+      "constellation": "Ursa Major",
+      "jmag": 7.229,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.14
     },
     {
       "mission": "tess",
@@ -461,7 +554,9 @@
       "dec_deg": -51.51716,
       "galactic_l_deg": 274.31,
       "galactic_b_deg": -0.2,
-      "constellation": "Vela"
+      "constellation": "Vela",
+      "jmag": 5.616,
+      "jmag_source": "MAST TICv8 / 2MASS"
     },
     {
       "mission": "tess",
@@ -475,7 +570,9 @@
       "dec_deg": -59.73762,
       "galactic_l_deg": 287.57,
       "galactic_b_deg": -0.71,
-      "constellation": "Carina"
+      "constellation": "Carina",
+      "jmag": 7.389,
+      "jmag_source": "MAST TICv8 / 2MASS"
     },
     {
       "mission": "tess",
@@ -489,7 +586,9 @@
       "dec_deg": 37.33905,
       "galactic_l_deg": 173.61,
       "galactic_b_deg": 5.71,
-      "constellation": "Auriga"
+      "constellation": "Auriga",
+      "jmag": 5.738,
+      "jmag_source": "MAST TICv8 / 2MASS"
     },
     {
       "mission": "tess",
@@ -503,7 +602,10 @@
       "dec_deg": 38.60523,
       "galactic_l_deg": 63.89,
       "galactic_b_deg": 59.96,
-      "constellation": "Bo\u00f6tes"
+      "constellation": "Bo\u00f6tes",
+      "jmag": 6.503,
+      "jmag_source": "MAST TICv8 / 2MASS",
+      "st_mass_solar": 1.25
     }
   ]
 }

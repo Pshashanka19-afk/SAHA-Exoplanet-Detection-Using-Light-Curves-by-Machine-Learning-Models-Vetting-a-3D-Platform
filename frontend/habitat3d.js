@@ -500,13 +500,14 @@
     earthRefLine.scale.set(earthScaledR, 1, earthScaledR);
     earthRefLine.visible = !isFp && aAu < 2.2;
 
-    var hzInAu = Number(p.hz_inner_au || 0.95);
-    var hzOutAu = Number(p.hz_outer_au || 1.4);
+    var hasHz = p.hz_inner_au !== null && p.hz_inner_au !== undefined && p.hz_outer_au !== null && p.hz_outer_au !== undefined;
+    var hzInAu = hasHz ? Number(p.hz_inner_au) : 0.95;
+    var hzOutAu = hasHz ? Number(p.hz_outer_au) : 1.68;
     var hzInR = Math.max(2.0, Math.min(8.5, 2.6 + Math.sqrt(hzInAu) * 3.4));
     var hzOutR = Math.max(hzInR + 0.35, Math.min(9.5, 2.6 + Math.sqrt(hzOutAu) * 3.4));
     hzRingMesh.geometry.dispose();
     hzRingMesh.geometry = new THREE.RingGeometry(hzInR, hzOutR, 96);
-    hzRingMesh.visible = !isFp && hzInAu < 3.0;
+    hzRingMesh.visible = !isFp && hasHz && hzInAu < 3.0;
 
     if (isFp) {
       planetHolder.scale.setScalar(1.35);
