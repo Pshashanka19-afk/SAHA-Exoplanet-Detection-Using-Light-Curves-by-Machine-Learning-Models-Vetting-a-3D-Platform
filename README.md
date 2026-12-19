@@ -1,6 +1,6 @@
 # SAHA — Exoplanet Detection Using Light Curves by Machine Learning Models, Vetting & a 3D Platform
 
-** live demo:https://saha-90mt.onrender.com/
+** live demo:https://saha-90mt.onrender.com/**
 **SAHA** started with a simple curiosity: *"What if, from nothing more than tiny periodic dips in a star's brightness (`TIME` and `FLUX`), we could verify whether a real world is orbiting there — and then reconstruct its radius, gravity, temperature, composition, and habitability?"*
 
 Most ML transit notebooks stop at a binary label (`Planet` vs. `False Positive`). **SAHA** goes end-to-end: it cleans raw **NASA Kepler, K2, and TESS** light curves (or custom CSV uploads), suppresses stellar flicker, searches periodic transits with Box Least Squares (BLS), vettes out eclipsing binaries via physics + ML, computes a full **20+ parameter astrophysical profile** for every planet candidate, and renders the system in real-time 3D.
